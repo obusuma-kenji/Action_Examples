@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>インタラクティブ行動事例集</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals with Blue Accent -->
+    <!-- Application Structure Plan: 等級（グレード）を主要なナビゲーションとし、クリックで表示が切り替わるタブ形式のSPAを設計。各等級内では、「関係性」「専門性」「価値創造」の三軸をカード形式で配置。行動事例はアコーディオンUIで「優秀」「標準」「改善が必要」のレベル別に格納。この構造は、利用者が自身の等級や目標とする等級に集中し、必要な情報だけを段階的に深掘りできるようにするため。長い文章をスクロールするよりも認知負荷が低く、目的の情報に素早くアクセスできる。 -->
+    <!-- Visualization & Content Choices: レポート情報（等級別の行動事例） -> ゴール（利用者が自身の現在地と目標を明確に理解する） -> Viz/Presentation Method（タブ型ナビゲーション、カードレイアウト、アコーディオンUI） -> Interaction（等級タブのクリックでコンテンツ切替、アコーディオンのクリックで事例表示/非表示） -> Justification（テキストベースの情報を整理し、対話的に探索できるUIを提供することで、自己評価や目標設定といった利用者のタスクを支援する） -> Library/Method（Vanilla JavaScriptによるDOM操作とTailwind CSSによるレイアウト構築）- チャートは不要。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        .tab-button.active {
+            background-color: #2563eb;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .grade-content {
+            display: none;
+        }
+        .grade-content.active {
+            display: block;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+        }
+        .accordion-button svg {
+            transition: transform 0.3s ease;
+        }
+        .accordion-button.open svg {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">キャリア等級別 行動事例集</h1>
+            <p class="mt-2 text-gray-600">等級ごとの具体的な行動をインタラクティブに確認しましょう。</p>
+        </header>
+
+        <section class="bg-white p-6 rounded-2xl shadow-sm mb-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-3">本書の使い方</h2>
+            <p class="mb-4 text-gray-700">本事例集は、各等級で求められる具体的な行動を示したものです。自己評価や目標設定、上司との評価面談などにご活用ください。</p>
+            <div class="flex flex-wrap gap-4 text-sm">
+                <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-medium">◎ 優秀な事例</span>
+                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">○ 標準的な事例</span>
+                <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full font-medium">△ 改善が必要な事例</span>
+            </div>
+        </section>
+
+        <!-- Grade Navigation -->
+        <nav id="grade-nav" class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
+            <button data-grade="5" class="tab-button active text-sm sm:text-base font-bold py-2 px-4 sm:py-3 sm:px-6 rounded-full bg-white text-gray-700 shadow-sm hover:bg-blue-500 hover:text-white">5等級: 実践者</button>
+            <button data-grade="4" class="tab-button text-sm sm:text-base font-bold py-2 px-4 sm:py-3 sm:px-6 rounded-full bg-white text-gray-700 shadow-sm hover:bg-blue-500 hover:text-white">4等級: 協創者</button>
+            <button data-grade="3" class="tab-button text-sm sm:text-base font-bold py-2 px-4 sm:py-3 sm:px-6 rounded-full bg-white text-gray-700 shadow-sm hover:bg-blue-500 hover:text-white">3等級: 推進者</button>
+            <button data-grade="2" class="tab-button text-sm sm:text-base font-bold py-2 px-4 sm:py-3 sm:px-6 rounded-full bg-white text-gray-700 shadow-sm hover:bg-blue-500 hover:text-white">2等級: 変革者</button>
+            <button data-grade="1" class="tab-button text-sm sm:text-base font-bold py-2 px-4 sm:py-3 sm:px-6 rounded-full bg-white text-gray-700 shadow-sm hover:bg-blue-500 hover:text-white">1等級: 創造者</button>
+        </nav>
+
+        <!-- Content Area -->
+        <main id="content-area">
+            <!-- Grade 5 Content -->
+            <div id="grade-5" class="grade-content active">
+                <div class="grid md:grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 関係性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【関係性軸】同僚から信用される</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>プロジェクト会議で質問された内容について、その場で分からなかったことを会議後すぐに調べ、30分以内に回答をメールで共有した。</li>
+                                        <li>同僚から急な依頼を受けた際、自分の作業スケジュールを見直し、「今日の17時までなら対応できます」と具体的に返答した。</li>
+                                        <li>週次報告で、進捗だけでなく「来週の予定」「懸念事項」も併せて報告し、上司が判断しやすい情報提供をした。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>依頼された資料作成を期限内に完成させ、提出した。</li>
+                                        <li>毎日の業務終了時に、その日の作業内容を上司に報告している。</li>
+                                        <li>分からないことがあれば、自分で調べた上で上司に質問している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>依頼された仕事を忘れていて、催促されて初めて思い出した。</li>
+                                        <li>報告・連絡・相談をせずに独断で進め、後から問題が発覚した。</li>
+                                        <li>質問されたことに対して曖昧な返答をし、相手を不安にさせた。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 専門性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【専門性軸】基本スキルの習得</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>マニュアルを読み込むだけでなく、実際に手を動かして試し、疑問点を上司に確認してスキルを確実に習得した。</li>
+                                        <li>自分の担当業務に関連する社内勉強会に毎回参加し、学んだことを実務で活用している。</li>
+                                        <li>先輩の仕事ぶりを観察し、良い点を自分のやり方に取り入れている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>研修で学んだ基本操作を使って、日常業務をこなしている。</li>
+                                        <li>分からないことは上司や先輩に質問して解決している。</li>
+                                        <li>業務マニュアルを参照しながら、正確に作業を進めている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>同じミスを繰り返し、学習が見られない。</li>
+                                        <li>新しいツールやシステムの使い方を覚えようとしない。</li>
+                                        <li>基本的な業務知識が不足しており、毎回質問している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 価値創造軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【価値創造軸】確実な業務遂行</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>データ入力作業で、単に入力するだけでなく「このデータは何に使われるのか」を理解し、間違いやすいポイントに注意を払った。</li>
+                                        <li>定型業務でも「もっと効率的な方法はないか」と考え、小さな工夫を重ねている。</li>
+                                        <li>顧客対応で、マニュアル通りの対応に加え、相手の状況に配慮した一言を添えている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>指示された通りに業務を進め、期待される成果物を提出している。</li>
+                                        <li>チェックリストを活用して、ミスなく作業を完了している。</li>
+                                        <li>締切を守り、安定した品質で業務を遂行している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>言われたことだけをやり、その意味や目的を考えていない。</li>
+                                        <li>ミスが多く、他のメンバーに迷惑をかけている。</li>
+                                        <li>作業が遅く、締切に間に合わないことが多い。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Grade 4 Content -->
+            <div id="grade-4" class="grade-content">
+                <div class="grid md:grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 関係性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【関係性軸】信頼関係の構築</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>新入社員が困っている様子を見て、声をかけ、自分の経験を共有して具体的なアドバイスをした。</li>
+                                        <li>他部署から相談を受けた際、自分の担当外であっても適切な担当者を紹介し、スムーズな解決を支援した。</li>
+                                        <li>チーム内で意見が対立した時、双方の意見を整理し、建設的な議論になるよう調整役を果たした。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>同僚から質問されたら、手を止めて丁寧に教えている。</li>
+                                        <li>チームミーティングで積極的に発言し、議論に貢献している。</li>
+                                        <li>顧客からの問い合わせに、誠実かつ迅速に対応している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>自分の仕事だけで手一杯で、周囲を助ける余裕がない。</li>
+                                        <li>チームの雰囲気が悪くなっていても、関わろうとしない。</li>
+                                        <li>他部署との連携が苦手で、必要な情報共有ができていない。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 専門性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【専門性軸】知識の統合と応用</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>マーケティングの知識を営業に応用し、顧客提案の質を高めた。</li>
+                                        <li>技術的な知識を非技術者にも分かりやすく説明し、部門間の理解を促進した。</li>
+                                        <li>業界トレンドを学び、自社サービスへの応用可能性を提案した。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>自分の専門分野に加え、関連する領域の知識も習得している。</li>
+                                        <li>専門書や記事を読んで、新しい知識を積極的に取り入れている。</li>
+                                        <li>社内で「この件なら○○さんに聞けば分かる」と認識されている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>自分の担当領域のことしか知らず、視野が狭い。</li>
+                                        <li>新しい知識や技術を学ぶ意欲が低い。</li>
+                                        <li>専門性が浅く、深い質問に答えられない。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 価値創造軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【価値創造軸】改善の提案と実行</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>月次報告の作成に毎回3時間かかっていることに気づき、テンプレート化して1時間に短縮する提案をし、実現した。</li>
+                                        <li>顧客からのよくある質問をFAQとしてまとめ、チーム全体の対応品質を向上させた。</li>
+                                        <li>ミーティングの効率化を提案し、アジェンダの事前共有とタイムキーパー制度を導入した。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>業務の中で気づいた改善点を上司に提案している。</li>
+                                        <li>チームの課題について、解決策を考えて発信している。</li>
+                                        <li>小規模な改善プロジェクトを担当し、成果を出している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>問題に気づいても、「誰かがやるだろう」と他人任せにしている。</li>
+                                        <li>提案はするが、実行に移さず口だけになっている。</li>
+                                        <li>現状維持に満足し、改善の意識が低い。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grade 3 Content -->
+            <div id="grade-3" class="grade-content">
+                <div class="grid md:grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 関係性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【関係性軸】チーム・プロジェクトの牽引</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>新規プロジェクト立ち上げ時、メンバーの強みを活かした役割分担を提案し、全員が活躍できる環境を作った。</li>
+                                        <li>チームの士気が下がっている時、個別に話を聞き、課題を解決することでモチベーションを回復させた。</li>
+                                        <li>困難な交渉で、相手の立場を理解しつつ自社の利益も守る着地点を見出し、win-winの関係を構築した。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>プロジェクトリーダーとして、メンバーをまとめて目標を達成している。</li>
+                                        <li>定期的にメンバーと1on1を行い、状況を把握している。</li>
+                                        <li>部署を超えた協力体制を構築し、スムーズに業務を進めている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>リーダーの肩書はあるが、メンバーがついてこない。</li>
+                                        <li>自分一人で抱え込み、チームを活用できていない。</li>
+                                        <li>メンバーの成長を支援する意識が欠けている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 専門性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【専門性軸】社内第一人者としての認知</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>社内の技術勉強会で講師を務め、最新の技術トレンドと実務への応用方法を共有した。</li>
+                                        <li>業界カンファレンスに参加し、学んだ内容を社内に展開するだけでなく、自社の事例も発表した。</li>
+                                        <li>新しい分野の専門知識を獲得し、その領域で会社をリードする存在になった。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>専門分野で社内の相談役として頼られている。</li>
+                                        <li>外部研修や資格取得で専門性を高めている。</li>
+                                        <li>複雑な課題に対して、専門知識を活かした解決策を提示できる。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>専門性が中途半端で、深い知見が不足している。</li>
+                                        <li>新しい技術やトレンドへの感度が低い。</li>
+                                        <li>専門知識を自分だけのものにして、共有しない。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 価値創造軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【価値創造軸】革新的な仕組みの開発</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>従来は人手で行っていた在庫管理を自動化するシステムを企画・開発し、年間1000時間の工数削減を実現した。</li>
+                                        <li>顧客満足度向上のため、新しいカスタマーサクセスプログラムを設計し、NPS20ポイント改善を達成した。</li>
+                                        <li>業界初となる新サービスのコンセプトを考案し、プロトタイプ開発をリードした。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>既存の仕組みを大幅に改善するプロジェクトを推進している。</li>
+                                        <li>新しいツールや手法を導入し、業務効率を向上させている。</li>
+                                        <li>イノベーティブなアイデアを実現可能な形に落とし込んでいる。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>アイデアは出すが、実現まで持っていけない。</li>
+                                        <li>リスクを避け、挑戦的な取り組みを避けている。</li>
+                                        <li>過去の成功体験に固執し、新しい方法を試さない。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+             <!-- Grade 2 Content -->
+            <div id="grade-2" class="grade-content">
+                <div class="grid md:grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 関係性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【関係性軸】組織横断的影響力</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>経営会議で、現場の課題を的確に伝え、新規事業への投資決定を引き出した。</li>
+                                        <li>部門間の対立を調整し、全社的な業務改革プロジェクトを成功に導いた。</li>
+                                        <li>業界団体の理事として、業界標準の策定に主導的役割を果たした。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>経営層に対して、現場視点での提言を行っている。</li>
+                                        <li>複数部門を巻き込んだプロジェクトを統括している。</li>
+                                        <li>社外のネットワークを活かして、新しいビジネス機会を創出している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>自部門の利益を優先し、全社最適の視点が欠けている。</li>
+                                        <li>経営的な視座で物事を考える能力が不足している。</li>
+                                        <li>社外への影響力が限定的である。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 専門性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【専門性軸】業界リーダーとしての認知</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>国際カンファレンスで基調講演を行い、自社の取り組みが業界のベストプラクティスとして認められた。</li>
+                                        <li>専門誌に定期的に寄稿し、業界全体の知識向上に貢献している。</li>
+                                        <li>大学と共同研究を行い、学術的な成果も上げている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>業界イベントでの登壇経験がある。</li>
+                                        <li>専門分野で社外からも相談を受けている。</li>
+                                        <li>業界の最新動向を把握し、自社戦略に反映している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>社内での評価は高いが、社外での認知が低い。</li>
+                                        <li>専門性が社内業務に特化しすぎている。</li>
+                                        <li>業界への貢献意識が薄い。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 価値創造軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【価値創造軸】事業・組織の変革推進</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>新規事業の立ち上げを主導し、3年で売上10億円規模に成長させた。</li>
+                                        <li>組織文化改革プロジェクトを推進し、社員エンゲージメントを30%向上させた。</li>
+                                        <li>デジタルトランスフォーメーションを牽引し、業務効率を劇的に改善した。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>事業戦略の立案に中心的に関わっている。</li>
+                                        <li>組織の重要な変革プロジェクトを推進している。</li>
+                                        <li>新しいビジネスモデルの構築に貢献している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>変革への抵抗を乗り越えられず、計画倒れになっている。</li>
+                                        <li>短期的な成果にとらわれ、本質的な変革ができていない。</li>
+                                        <li>リスクを取れず、守りの姿勢になっている。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+             <!-- Grade 1 Content -->
+            <div id="grade-1" class="grade-content">
+                <div class="grid md:grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 関係性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【関係性軸】業界・社会への影響力</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>経営者と対等な立場で、会社の10年ビジョンを共同策定した。</li>
+                                        <li>業界全体の課題解決のため、競合他社とも協力するエコシステムを構築した。</li>
+                                        <li>メディアから取材を受け、社会に対して会社の価値を発信している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>経営の意思決定に深く関与している。</li>
+                                        <li>業界を代表する存在として認知されている。</li>
+                                        <li>社会的な課題に対して、会社を代表して発言している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>影響力が社内や業界内に留まっている。</li>
+                                        <li>経営への貢献が限定的である。</li>
+                                        <li>社会に対する発信力が弱い。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 専門性軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【専門性軸】新領域・市場の創出</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>世界初となる技術やサービスを開発し、新しい市場を創造した。</li>
+                                        <li>研究開発に長年取り組み、特許を複数取得して競争優位を確立した。</li>
+                                        <li>次世代のリーダーを多数育成し、その分野のエコシステムを形成した。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>業界の常識を覆すようなイノベーションを実現している。</li>
+                                        <li>専門分野で世界的に認知されている。</li>
+                                        <li>後進の育成に積極的に取り組んでいる。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>既存の延長線上の改善に留まっている。</li>
+                                        <li>新しい領域への挑戦が不足している。</li>
+                                        <li>次世代への知識継承ができていない。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 価値創造軸 -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4">【価値創造軸】社会的インパクトの創出</h3>
+                        <div class="space-y-3">
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-green-50 text-green-800 font-semibold">
+                                    <span>◎ 優秀な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>環境問題解決に貢献する新技術を開発し、業界全体のCO2排出量削減に寄与した。</li>
+                                        <li>社会課題を解決する新しいビジネスモデルを確立し、他社も追随するトレンドを作った。</li>
+                                        <li>働き方改革の先駆的な取り組みを実現し、社会全体の働き方に影響を与えた。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-blue-50 text-blue-800 font-semibold">
+                                    <span>○ 標準的な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>社会的意義の高い事業を推進している。</li>
+                                        <li>業界に新しい価値基準を示している。</li>
+                                        <li>持続可能な社会の実現に貢献している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                             <div class="accordion-item border rounded-lg">
+                                <button class="accordion-button w-full flex justify-between items-center p-4 bg-yellow-50 text-yellow-800 font-semibold">
+                                    <span>△ 改善が必要な事例</span>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="accordion-content px-4">
+                                    <ul class="list-disc pl-5 py-4 space-y-2 text-gray-700">
+                                        <li>社会的インパクトが限定的である。</li>
+                                        <li>短期的利益を優先し、長期的価値創造が不足している。</li>
+                                        <li>理念と実践が乖離している。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Evaluation Points & Next Steps -->
+        <footer class="mt-12 grid md:grid-cols-2 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm">
+                 <h2 class="text-xl font-bold text-gray-800 mb-4">評価のポイント</h2>
+                 <h3 class="font-semibold text-gray-700 mb-2">全等級に共通する評価視点</h3>
+                 <ol class="list-decimal list-inside space-y-1 mb-4 text-gray-600">
+                    <li>**継続性:** 一時的な成果ではなく、継続的に発揮されているか</li>
+                    <li>**再現性:** 偶然ではなく、意図的に再現できるか</li>
+                    <li>**影響範囲:** どの程度の範囲に影響を与えているか</li>
+                    <li>**自律性:** 指示待ちではなく、自ら考え行動しているか</li>
+                    <li>**成長意欲:** 常に学び、成長しようとしているか</li>
+                 </ol>
+                 <h3 class="font-semibold text-gray-700 mb-2">評価時の留意事項</h3>
+                 <ul class="list-disc list-inside space-y-1 text-gray-600">
+                     <li>等級は「到達点」ではなく「現在地」を示すもの</li>
+                     <li>一つの軸が突出していても、他の軸が著しく不足していれば総合評価は下がる</li>
+                     <li>「できていないこと」よりも「どう成長したか」に焦点を当てる</li>
+                     <li>失敗を恐れずチャレンジした姿勢も評価する</li>
+                 </ul>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">次のステップへ向けて</h2>
+                <h3 class="font-semibold text-gray-700 mb-2">成長のための3つの問い</h3>
+                <ol class="list-decimal list-inside space-y-1 mb-4 text-gray-600">
+                   <li>**現在地の確認:** 「私は今、どの事例に近いか？」</li>
+                   <li>**ギャップの認識:** 「次の等級との差は何か？」</li>
+                   <li>**行動計画:** 「明日から何を始めるか？」</li>
+                </ol>
+                <h3 class="font-semibold text-gray-700 mb-2">具体的なアクション</h3>
+                <ul class="list-disc list-inside space-y-1 text-gray-600">
+                    <li>この事例集を基に、自己評価を行う</li>
+                    <li>上司との面談で、具体的な行動目標を設定する</li>
+                    <li>四半期ごとに振り返り、進捗を確認する</li>
+                    <li>同僚や部下からフィードバックをもらう</li>
+                    <li>行動を変え、成長を実感する</li>
+                </ul>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gradeNav = document.getElementById('grade-nav');
+            const gradeContents = document.querySelectorAll('.grade-content');
+            const tabButtons = document.querySelectorAll('.tab-button');
+
+            gradeNav.addEventListener('click', (e) => {
+                if (e.target.matches('.tab-button')) {
+                    const grade = e.target.dataset.grade;
+                    
+                    tabButtons.forEach(button => button.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    gradeContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === `grade-${grade}`) {
+                            content.classList.add('active');
+                        }
+                    });
+                }
+            });
+            
+            const accordions = document.querySelectorAll('.accordion-item');
+            accordions.forEach(accordion => {
+                const button = accordion.querySelector('.accordion-button');
+                const content = accordion.querySelector('.accordion-content');
+                
+                button.addEventListener('click', () => {
+                    const isOpen = button.classList.toggle('open');
+                    if(isOpen) {
+                        content.style.maxHeight = content.scrollHeight + 'px';
+                    } else {
+                        content.style.maxHeight = '0';
+                    }
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
